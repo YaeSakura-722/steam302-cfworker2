@@ -1,0 +1,38 @@
+name = "steam302-cfworker2"
+main = "src/worker.js"
+compatibility_date = "2026-09-01"
+
+# 生产环境建议用自定义域名（workers.dev 在大陆被墙）。
+# 打通后再执行：
+#   wrangler routes create acc.example.com  (或粘贴到 Cloudflare 面板：Worker -> Routes)
+routes = [
+  # { pattern = "acc.example.com", zone_name = "example.com", custom_domain = true },
+]
+
+# KV（单个命名空间，兼作两用）：
+#   key "manifest"  路由表 manifest（不装则用内置默认路由）
+#   key "health:*"  上游健康状态持久化、key "snapshot" 巡检快照（不装则仅存进程内）
+# 按钮/Pages 部署会自动创建并按此绑定回填 id；
+# 本地 wrangler deploy 前请先创建并把 id 填进来：
+#   wrangler kv namespace create KV
+kv_namespaces = [
+  { binding = "KV", id = "a4114705362140cb96b4ca9e55a41ceb" },
+]
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# 可选：Analytics Engine 埋点（先到 Cloudflare 面板创建好同名 dataset）
+# analytics_engine_datasets = [
+#   { binding = "ANALYTICS", dataset = "steam302_cfworker" }
+# ]
+
+# ===== 可选变量 =====
+# MANIFEST：内置路由表的 JSON 兜底（KV 存在则 KV 优先，适合"随时增减域名"）
+#   wrangler secret put MANIFEST（< 8KB 场景）或放这里
+# ACCESS_TOKEN / ALLOW_IPS：（可选）访问控制，防止泄露额度；ALLOW_IPS 逗号分隔
+# FAILOVER：{"timeout_ms":6000,"max_fails":2,"cooldown_s":45} 覆盖
+#
+# [vars]
+# MANIFEST = '{"version":1,"failover":{"timeout_ms":6000,"max_fails":2,"cooldown_s":45},"routes":[...]}'
+# ALLOW_IPS = "1.2.3.4,5.6.7.8"
